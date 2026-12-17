@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/orders"
+	"app/handlers/payments"
 	"app/handlers/registrations"
 	"app/handlers/sessions"
 	"app/handlers/welcome"
@@ -28,7 +29,9 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Resource("orders", routing.Resource{
 			Index: orders.Index,
 			Store: orders.Store,
+			Show:  orders.Show,
 		})
+		route.Post("/orders/{order}/payments", payments.Store).Name("orders.payments.store")
 		route.Delete("/logout", sessions.Destroy).Name("logout")
 	})
 

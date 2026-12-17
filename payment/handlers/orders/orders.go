@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
@@ -56,6 +57,28 @@ func Index(r *web.Request) *web.Response {
 	return inertia.Render("Orders/Index", inertia.Props{
 		"orders":     orders,
 		"currencies": money.Currencies(),
+	})
+}
+
+func Show(r *web.Request) *web.Response {
+	order, err := model.FromRoute[models.Order](r, "order")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Authorize(r, models.ViewOrder(&order)); err != nil {
+		return web.Fail(err)
+	}
+
+	payments, err := model.Related[models.Payment](&order, "payments").
+		OrderByDesc("id").
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Orders/Show", inertia.Props{
+		"order":    order,
+		"payments": payments,
 	})
 }
 

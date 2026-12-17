@@ -24,14 +24,23 @@ func database(ctx context.Context) error {
 		return err
 	}
 
-	_, err = factories.Order.For("user", user).CreateMany(ctx, 5)
-	if err == nil {
-		_, err = factories.Order.For("user", user).Create(ctx, func(order *models.Order) {
-			order.Amount = 1250
-			order.Currency = "USD"
-			order.Status = models.OrderPaid
-		})
+	if _, err := factories.Order.For("user", user).CreateMany(ctx, 5); err != nil {
+		return err
 	}
+
+	paid, err := factories.Order.For("user", user).Create(ctx, func(order *models.Order) {
+		order.Amount = 1250
+		order.Currency = "USD"
+		order.Status = models.OrderPaid
+	})
+	if err != nil {
+		return err
+	}
+
+	_, err = factories.Payment.For("order", paid).Create(ctx, func(payment *models.Payment) {
+		payment.Amount = paid.Amount
+		payment.Currency = paid.Currency
+	})
 
 	return err
 }

@@ -1,6 +1,11 @@
 package models
 
-import "time"
+import (
+	"context"
+	"time"
+
+	"go.laravel.com/auth"
+)
 
 type OrderStatus string
 
@@ -21,5 +26,17 @@ type Order struct {
 	CreatedAt time.Time   `json:"created_at"`
 	UpdatedAt time.Time   `json:"updated_at"`
 
-	User *User `json:"user,omitzero" model:"belongs_to"`
+	User     *User     `json:"user,omitzero" model:"belongs_to"`
+	Payments []Payment `json:"payments,omitzero" model:"has_many"`
+}
+
+// Someone else's order answers 404 so its existence doesn't leak...
+func ViewOrder(order *Order) auth.Ability[User] {
+	return func(_ context.Context, user *User) error {
+		if user.ID != order.UserID {
+			return auth.DenyAsNotFound()
+		}
+
+		return nil
+	}
 }

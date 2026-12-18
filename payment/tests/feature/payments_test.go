@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"testing"
@@ -93,5 +94,28 @@ func TestTheDatabaseRejectsInvalidPayments(t *testing.T) {
 				t.Fatalf("want check violation, got %v", err)
 			}
 		})
+	}
+}
+
+func TestTheDatabaseAllowsOnlyOneSucceededPaymentPerOrder(t *testing.T) {
+	client := tests.New(t)
+	order := client.Create(factories.Order)
+	insert := "insert into payments (order_id, amount, currency, provider, status) values (?, 100, 'VND', 'fake', ?)"
+
+	succeeded, failed := string(models.PaymentSucceeded), string(models.PaymentFailed)
+
+	for _, status := range []string{failed, succeeded, failed} {
+		if _, err := db.Exec(client.Context(), insert, order.ID, status); err != nil {
+			t.Fatalf("%s payment: %v", status, err)
+		}
+	}
+
+	// A savepoint keeps the test's own transaction usable after the expected failure...
+	err := db.Transaction(client.Context(), func(ctx context.Context) error {
+		_, err := db.Exec(ctx, insert, order.ID, succeeded)
+		return err
+	})
+	if !db.IsUniqueViolation(err) {
+		t.Fatalf("want unique violation, got %v", err)
 	}
 }
